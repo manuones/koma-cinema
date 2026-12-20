@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="/assets/manifest.json" />
+  <title>Koma Cinema · Kindle 风格日漫 Guided View 阅读器</title>
+  <link rel="stylesheet" href="/assets/style.css?v=8" />
+</head>
+<body>
+  <!-- ==================== BOOKSHELF VIEW ==================== -->
+  <div id="shelfView" class="shelf-view">
+    <header class="shelf-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">コマ</div>
+        <div>
+          <h1>Koma Cinema</h1>
+          <p class="subtitle">AI 日漫分格 · Kindle 风格 Guided View 阅读器</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="lanBtn" class="btn btn-ghost" type="button" title="在 iPad 或手机浏览器打开">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="2" width="14" height="20" rx="2" />
+            <line x1="12" y1="18" x2="12.01" y2="18" />
+          </svg>
+          <span>iPad / 手机访问</span>
+        </button>
+        <label class="btn btn-primary upload-btn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>导入漫画 PDF</span>
+          <input id="fileInput" type="file" accept=".pdf,application/pdf" multiple hidden />
+        </label>
+      </div>
+    </header>
+
+    <main class="shelf-main">
+      <div id="dropZone" class="drop-banner">
+        <div class="drop-banner-inner">
+          <span class="drop-icon">＋</span>
+          <span>拖拽日本漫画 PDF 到页面任意位置，自动 AI 识别分格并按从右到左排序</span>
+        </div>
+      </div>
+
+      <section id="booksGrid" class="books-grid" aria-live="polite"></section>
+
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-glyph">漫</div>
+        <h2>书架还是空的</h2>
+        <p>把一本日本漫画 PDF 拖到这里，或点击右上角「导入漫画 PDF」开始电影式逐格阅读。</p>
+      </div>
+    </main>
+
+    <!-- Full-window drag overlay -->
+    <div id="dragOverlay" class="drag-overlay hidden">
+      <div class="drag-overlay-box">
+        <div class="drag-overlay-icon">PDF</div>
+        <p>松开即可导入漫画并自动开始 AI 分格</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CINEMA READER VIEW ==================== -->
+  <div id="readerView" class="reader-view hidden">
+    <!-- Pure Kindle solid morphing aperture stage -->
+    <div id="cinemaStage" class="cinema-stage">
+      <div id="slotA" class="stage-slot"></div>
+      <div id="slotB" class="stage-slot"></div>
+    </div>
+
+    <!-- Invisible tap / double-tap / swipe layer -->
+    <div id="touchLayer" class="touch-layer">
+      <div class="tap-zone tap-left" data-zone="left"></div>
+      <div class="tap-zone tap-center" data-zone="center"></div>
+      <div class="tap-zone tap-right" data-zone="right"></div>
+    </div>
+
+    <!-- Subtle edge hint toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Top Floating HUD (Bilibili Manga style) -->
+    <header id="hudTop" class="hud hud-top">
+      <button id="backBtn" class="hud-back-btn" type="button" title="退出全屏并返回书架">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+      <div class="hud-title-wrap">
+        <div id="readerTitle" class="hud-title"></div>
+        <div id="readerSub" class="hud-sub"></div>
+      </div>
+      <div class="hud-right-actions">
+        <button id="fullscreenTopBtn" class="hud-pill-btn" type="button" title="退出全屏并返回书架">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 14 10 14 10 20" />
+            <polyline points="20 10 14 10 14 4" />
+            <line x1="14" y1="10" x2="21" y2="3" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+          <span id="fullscreenTopLabel">退出全屏</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Floating Dark Card HUD (Bilibili Manga style) -->
+    <footer id="hudBottom" class="hud hud-bottom">
+      <div class="hud-bottom-card">
+        <div class="scrubber-row">
+          <button id="prevPageBtn" class="hud-mini-btn" type="button" title="上一页">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="5" y1="5" x2="5" y2="19" />
+              <polyline points="19 5 9 12 19 19" />
+            </svg>
+          </button>
+          <input id="pageSlider" type="range" min="0" max="0" value="0" class="page-slider" aria-label="跳转页码" />
+          <button id="nextPageBtn" class="hud-mini-btn" type="button" title="下一页">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="19" y1="5" x2="19" y2="19" />
+              <polyline points="5 5 15 12 5 19" />
+            </svg>
+          </button>
+          <span id="pageCounter" class="counter-pill">1 / 1</span>
+          <span id="panelCounter" class="counter-pill">整页</span>
+        </div>
+
+        <div class="hud-dock-actions">
+          <button id="settingsBtn" class="dock-btn" type="button">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+            </svg>
+            <span>阅读设置</span>
+          </button>
+          <button id="autoPlayBtn" class="dock-btn" type="button" title="电影式自动播放 (P)">
+            <svg id="autoPlayIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span id="autoPlayLabel">自动播放</span>
+          </button>
+          <button id="modeToggleBtn" class="dock-btn" type="button">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="3" y="3" width="8" height="8" rx="1.5" />
+              <rect x="13" y="3" width="8" height="8" rx="1.5" />
+              <rect x="3" y="13" width="18" height="8" rx="1.5" />
+            </svg>
+            <span id="modeToggleLabel">进入单格模式</span>
+          </button>
+          <button id="fullscreenBtn" class="dock-btn" type="button">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+            <span id="fullscreenDockLabel">退出全屏</span>
+          </button>
+        </div>
+
+        <div class="hint-row">
+          <span id="navHintText">双击画框进入单格 · 单击呼出菜单 · 方向键/滚轮翻页</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Settings Popover -->
+    <div id="settingsModal" class="modal hidden">
+      <div class="modal-backdrop" data-close="settingsModal"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>阅读设置</h3>
+          <button class="icon-btn" data-close="settingsModal" type="button">✕</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">翻格方向</div>
+              <div class="setting-desc">日漫直觉：点左侧 / ← 为下一格</div>
+            </div>
+            <select id="directionSelect" class="select-input">
+              <option value="rtl">日漫直觉（← 下一格）</option>
+              <option value="ltr">常规方向（→ 下一格）</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">运镜过渡节奏</div>
+              <div class="setting-desc">同页镜头平移缩放与跨页淡入速度</div>
+            </div>
+            <select id="animSelect" class="select-input">
+              <option value="kindle">Kindle 标准（推荐）</option>
+              <option value="cinema">舒缓电影感</option>
+              <option value="fast">轻快流畅</option>
+              <option value="none">无动画瞬间切换</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">阅读背景与遮罩</div>
+              <div class="setting-desc">智能随页面切换纸白/纯黑，还原 Kindle</div>
+            </div>
+            <select id="backdropSelect" class="select-input">
+              <option value="auto">智能自适应（推荐）</option>
+              <option value="white">始终纯白纸感</option>
+              <option value="black">始终纯黑影院</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">自动播放倍速</div>
+              <div class="setting-desc">按画格面积智能动态停留，可整体调快慢</div>
+            </div>
+            <select id="autoPlaySpeedSelect" class="select-input">
+              <option value="0.65">0.65x 慢速品味</option>
+              <option value="1">1.0x 标准电影（推荐）</option>
+              <option value="1.4">1.4x 较快节奏</option>
+              <option value="1.85">1.85x 快速浏览</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">单格画面铺满比例</div>
+              <div class="setting-desc">100% 贴边铺满像 Kindle 一样顶天立地</div>
+            </div>
+            <select id="paddingSelect" class="select-input">
+              <option value="1">100% 贴边铺满（推荐）</option>
+              <option value="0.96">96% 极窄呼吸边</option>
+              <option value="0.9">90% 留白模式</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAN QR MODAL ==================== -->
+  <div id="lanModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="lanModal"></div>
+    <div class="modal-card lan-card">
+      <div class="modal-header">
+        <h3>在 iPad / 手机上同步阅读</h3>
+        <button class="icon-btn" data-close="lanModal" type="button">✕</button>
+      </div>
+      <p class="lan-desc">确保 iPad / 手机与当前 Mac 连接在同一 Wi-Fi，用相机扫码或在浏览器输入下方地址：</p>
+      <div id="qrBox" class="qr-box">加载中...</div>
+      <div id="lanUrlText" class="lan-url"></div>
+    </div>
+  </div>
+
+  <script src="/assets/app.js?v=8"></script>
+</body>
+</html>

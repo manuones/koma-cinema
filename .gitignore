@@ -1,0 +1,22 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local user manga data & private PDFs (NEVER commit)
+data/
+
+# Large model weights (downloaded automatically or bundled in Release DMG)
+models/
+
+# Build & distribution artifacts (uploaded via GitHub Releases)
+dist/
+build_pyi/
+build_assets/AppIcon_1024.png
+
+# Personal video editing helper
+scripts/build_xhs_videos.py
+
+# macOS clutter
+.DS_Store

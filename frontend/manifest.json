@@ -1,0 +1,9 @@
+{
+  "name": "Koma Cinema",
+  "short_name": "Koma Cinema",
+  "description": "Kindle 风格日漫 Guided View 阅读器",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff"
+}
